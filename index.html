@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shrimpo Pou" />
+  <title>Shrimpo Pou - Dandy's World</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1e1b2e; }
+    #app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    
+    /* HUD Superior */
+    .hud { background: rgba(255,255,255,0.95); padding: 8px 12px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px 10px; align-items: center; z-index: 200; box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+    .stat { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 700; color: #333; }
+    .stat-row { display: flex; justify-content: space-between; }
+    .bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.3s ease; border-radius: 99px; }
+    .ichor-box { background: #18181b; color: #fff; padding: 6px 10px; border-radius: 12px; font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+    .ichor-dot { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #555, #000); border: 1.5px solid #fff; display: inline-block; }
+
+    /* Barra de sala y controles */
+    .room-header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; z-index: 190; }
+    .room-pill { background: #4a3b32; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+    .top-btns { display: flex; gap: 8px; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 12px; border: none; background: rgba(255,255,255,0.9); font-size: 16px; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,0.15); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* Escenario */
+    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; transition: background 1.5s linear; }
+    .floor { position: absolute; bottom: 0; left: 0; width: 100%; height: 32%; border-top: 4px solid rgba(0,0,0,0.15); z-index: 5; }
+
+    /* Ventana y ciclo día/noche */
+    .window-frame { position: absolute; top: 10%; left: 50%; transform: translateX(-50%); width: 125px; height: 135px; border: 6px solid #5c3a21; border-radius: 8px; overflow: hidden; z-index: 6; background: #87ceeb; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); }
+    .sky { width: 100%; height: 100%; transition: background 2s linear; position: relative; }
+    .celestial { position: absolute; width: 28px; height: 28px; border-radius: 50%; transition: all 2s linear; }
+    .window-cross-v { position: absolute; left: 50%; top: 0; width: 4px; height: 100%; background: #5c3a21; transform: translateX(-50%); }
+    .window-cross-h { position: absolute; top: 50%; left: 0; width: 100%; height: 4px; background: #5c3a21; transform: translateY(-50%); }
+    .curtain { position: absolute; top: -4px; height: 145px; background: #c53030; border: 2px solid #742a2a; z-index: 12; transition: width 0.4s ease; cursor: pointer; }
+    .curtain-l { left: calc(50% - 68px); border-radius: 4px 0 8px 4px; }
+    .curtain-r { right: calc(50% - 68px); border-radius: 0 4px 4px 8px; }
+    .curtain-rod { position: absolute; top: calc(10% - 8px); left: 50%; transform: translateX(-50%); width: 152px; height: 8px; background: #3e2723; border-radius: 99px; z-index: 13; }
+    .time-badge { position: absolute; top: calc(10% + 142px); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.65); color: #fff; font-size: 11px; padding: 2px 10px; border-radius: 99px; z-index: 14; pointer-events: none; }
+
+    /* Flechas laterales */
+    .nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.85); border: 2px solid #cbd5e1; font-size: 18px; font-weight: 900; color: #334155; z-index: 180; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.15); cursor: pointer; }
+    .nav-left { left: 8px; }
+    .nav-right { right: 8px; }
+
+    /* Burbuja de diálogo de Shrimpo */
+    .speech-bubble { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 10px; background: #fff; color: #111; border: 3px solid #111; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: 800; width: max-content; max-width: 210px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 170; pointer-events: none; animation: popIn 0.2s ease; }
+    .speech-bubble::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border-width: 8px; border-style: solid; border-color: #111 transparent transparent transparent; }
+    @keyframes popIn { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+    /* Shrimpo */
+    #shrimpo-wrap { position: absolute; width: 120px; height: 150px; z-index: 120; cursor: grab; transform-origin: center center; transition: transform 0.15s ease; }
+    #shrimpo-wrap.dragging { cursor: grabbing; z-index: 160; }
+    #shrimpo-wrap.in-tub { z-index: 45; }
+    #shrimpo-wrap.sleeping { transform: rotate(-90deg) scale(0.95); z-index: 55; }
+    @keyframes flailArmL { 0%,100% { transform: rotate(-25deg); } 50% { transform: rotate(45deg); } }
+    @keyframes flailArmR { 0%,100% { transform: rotate(25deg); } 50% { transform: rotate(-45deg); } }
+    @keyframes flailLegL { 0%,100% { transform: rotate(-20deg); } 50% { transform: rotate(30deg); } }
+    @keyframes flailLegR { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(-30deg); } }
+    .dragging .arm-l { transform-origin: 42px 92px; animation: flailArmL 0.16s infinite; }
+    .dragging .arm-r { transform-origin: 78px 92px; animation: flailArmR 0.16s infinite; }
+    .dragging .leg-l { transform-origin: 48px 124px; animation: flailLegL 0.16s infinite; }
+    .dragging .leg-r { transform-origin: 72px 124px; animation: flailLegR 0.16s infinite; }
+
+    /* Objetos de habitaciones */
+    .prop { position: absolute; user-select: none; }
+    .tub-back { z-index: 30; }
+    .tub-front { z-index: 60; pointer-events: none; }
+    .blanket-bed { z-index: 75; cursor: grab; }
+    .pantry { z-index: 35; }
+    .fridge { z-index: 35; cursor: pointer; }
+    .table-set { z-index: 35; }
+    .plate-zone { z-index: 85; }
+    .draggable-item { z-index: 130; cursor: grab; }
+
+    /* Barra inferior de habitaciones */
+    .bottom-nav { background: #fff; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; border-top: 1px solid #e2e8f0; z-index: 200; }
+    .room-btn { border: none; background: #f1f5f9; color: #334155; padding: 7px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .room-btn.active { background: #2563eb; color: #fff; }
+
+    /* Modales (Tienda, Armario, Minijuegos) */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 300; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-overlay.open { display: flex; }
+    .modal-card { background: #fff; width: 100%; max-width: 400px; max-height: 82vh; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.35); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; }
+    .close-modal { background: #ef4444; color: #fff; border: none; border-radius: 10px; padding: 5px 10px; font-weight: 800; cursor: pointer; }
+    .tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; }
+    .tab-btn { background: #f1f5f9; border: none; padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .tab-btn.active { background: #1e293b; color: #fff; }
+    .grid-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; overflow-y: auto; padding-right: 4px; }
+    .shop-item { border: 2px solid #e2e8f0; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; background: #f8fafc; }
+    .buy-btn { background: #16a34a; color: #fff; border: none; border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; width: 100%; }
+    .buy-btn:disabled { background: #94a3b8; }
+    canvas { background: #0284c7; border-radius: 14px; width: 100%; height: 280px; display: block; }
+  </style>
+</head>
+
+<body>
+<div id="app">
+  <div class="hud">
+    <div class="stat"><div class="stat-row"><span>🍔 Hambre</span><span id="txt-hunger">80%</span></div><div class="bar-bg"><div id="bar-hunger" class="bar-fill" style="width:80%;background:#f97316"></div></div></div>
+    <div class="stat"><div class="stat-row"><span>⚡ Energía</span><span id="txt-energy">85%</span></div><div class="bar-bg"><div id="bar-energy" class="bar-fill" style="width:85%;background:#3b82f6"></div></div></div>
+    <div class="ichor-box"><span class="ichor-dot"></span><span id="txt-ichor">20</span></div>
+    <div class="stat"><div class="stat-row"><span>🫧 Limpieza</span><span id="txt-clean">90%</span></div><div class="bar-bg"><div id="bar-clean" class="bar-fill" style="width:90%;background:#06b6d4"></div></div></div>
+    <div class="stat"><div class="stat-row"><span>🎮 Diversión</span><span id="txt-fun">75%</span></div><div class="bar-bg"><div id="bar-fun" class="bar-fill" style="width:75%;background:#a855f7"></div></div></div>
+    <button class="icon-btn" id="btn-music" title="Música">🔇</button>
+  </div>
+
+  <div class="room-header">
+    <div class="room-pill"><span id="room-title">Sala de juegos</span></div>
+    <div class="top-btns">
+      <button class="icon-btn" id="btn-curtains" title="Cortinas">🪟</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="curtain-rod"></div>
+    <div class="window-frame">
+      <div class="sky" id="sky"><div class="celestial" id="celestial"></div></div>
+      <div class="window-cross-v"></div><div class="window-cross-h"></div>
+    </div>
+    <div class="curtain curtain-l" id="curtain-l" style="width:16px"></div>
+    <div class="curtain curtain-r" id="curtain-r" style="width:16px"></div>
+    <div class="time-badge" id="time-badge">Mañana</div>
+
+    <button class="nav-arrow nav-left" id="prev-room">‹</button>
+    <button class="nav-arrow nav-right" id="next-room">›</button>
+
+    <div id="room-layer"></div>
+
+    <!-- Shrimpo -->
+    <div id="shrimpo-wrap" style="left:130px;top:240px;">
+      <div id="speech-bubble" class="speech-bubble" style="display:none;"></div>
+      <svg id="shrimpo-svg" viewBox="0 0 140 165" width="120" height="150" style="overflow:visible">
+        <!-- Cola de camarón curvada hacia arriba -->
+        <g id="shrimpo-tail">
+          <path d="M78 65 Q118 55 122 20 Q105 22 98 35 Q85 45 72 48 Z" fill="#f5e6d3" stroke="#18181b" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M96 36 Q116 32 122 20 Q112 15 103 22 Z" fill="#f4a261" stroke="#18181b" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M88 45 Q106 46 114 33" fill="none" stroke="#18181b" stroke-width="2.5"/>
+          <path d="M118 20 Q125 2 112 0 Q108 10 116 20 Z" fill="#f4a261" stroke="#18181b" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M121 21 Q138 12 135 2 Q125 6 120 19 Z" fill="#f4a261" stroke="#18181b" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <!-- Piernas -->
+        <g class="leg-l">
+          <rect x="44" y="122" width="13" height="24" rx="6" fill="#f4a261" stroke="#18181b" stroke-width="3"/>
+          <path d="M44 136 H57" stroke="#18181b" stroke-width="2.5"/>
+        </g>
+        <g class="leg-r">
+          <rect x="65" y="122" width="13" height="24" rx="6" fill="#f4a261" stroke="#18181b" stroke-width="3"/>
+          <path d="M65 136 H78" stroke="#18181b" stroke-width="2.5"/>
+        </g>
+        <!-- Torso camiseta rayada -->
+        <rect x="38" y="88" width="46" height="38" rx="8" fill="#e76f51" stroke="#18181b" stroke-width="3.5"/>
+        <rect x="39.5" y="106" width="43" height="9" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+        <!-- Brazos -->
+        <g class="arm-l">
+          <rect x="25" y="90" width="13" height="28" rx="6" fill="#f4a261" stroke="#18181b" stroke-width="3"/>
+          <path d="M25 106 H38" stroke="#18181b" stroke-width="2.5"/>
+        </g>
+        <g class="arm-r">
+          <rect x="84" y="90" width="13" height="28" rx="6" fill="#f4a261" stroke="#18181b" stroke-width="3"/>
+          <path d="M84 106 H97" stroke="#18181b" stroke-width="2.5"/>
+        </g>
+        <!-- Cabeza circular -->
+        <circle cx="61" cy="56" r="38" fill="#f8f6f2" stroke="#18181b" stroke-width="3.8"/>
+        <!-- Ceja -->
+        <ellipse cx="47" cy="28" rx="5" ry="3" transform="rotate(-25 47 28)" fill="#57534e" stroke="#18181b" stroke-width="2"/>
+        <!-- Rubor -->
+        <circle cx="36" cy="67" r="7.5" fill="none" stroke="#e5989b" stroke-width="2.5"/>
+        <circle cx="86" cy="67" r="7.5" fill="none" stroke="#e5989b" stroke-width="2.5"/>
+        <!-- Ojos normales -->
+        <g id="eyes-open">
+          <circle cx="44" cy="49" r="11" fill="#fff" stroke="#18181b" stroke-width="3"/>
+          <circle cx="45" cy="49" r="8.5" fill="#18181b"/>
+          <circle cx="42" cy="46" r="3" fill="#fff"/><circle cx="48" cy="52" r="1.6" fill="#fff"/>
+          <circle cx="78" cy="49" r="11" fill="#fff" stroke="#18181b" stroke-width="3"/>
+          <circle cx="77" cy="49" r="8.5" fill="#18181b"/>
+          <circle cx="74" cy="46" r="3" fill="#fff"/><circle cx="80" cy="52" r="1.6" fill="#fff"/>
+        </g>
+        <!-- Ojos cerrados (al agarrar o dormir) -->
+        <g id="eyes-closed" style="display:none">
+          <path d="M34 46 L52 51 L34 55" fill="none" stroke="#18181b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M88 46 L70 51 L88 55" fill="none" stroke="#18181b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <!-- Boca triste -->
+        <path d="M49 75 Q61 62 73 75" fill="none" stroke="#18181b" stroke-width="3.5" stroke-linecap="round"/>
+        <!-- Gotitas boca mojada -->
+        <g id="mouth-wet" style="display:none">
+          <circle cx="47" cy="79" r="2.5" fill="#38bdf8"/><circle cx="61" cy="82" r="3" fill="#38bdf8"/><circle cx="75" cy="79" r="2.5" fill="#38bdf8"/>
+        </g>
+        <!-- Ropa equipada -->
+        <g id="equipped-layer"></g>
+        <!-- Espuma de baño -->
+        <g id="foam-layer" style="display:none">
+          <circle cx="40" cy="55" r="11" fill="#fff" stroke="#bae6fd" stroke-width="2"/>
+          <circle cx="82" cy="52" r="12" fill="#fff" stroke="#bae6fd" stroke-width="2"/>
+          <circle cx="61" cy="30" r="10" fill="#fff" stroke="#bae6fd" stroke-width="2"/>
+          <circle cx="52" cy="96" r="13" fill="#fff" stroke="#bae6fd" stroke-width="2"/>
+          <circle cx="74" cy="100" r="12" fill="#fff" stroke="#bae6fd" stroke-width="2"/>
+        </g>
+        <!-- Burbujas pasta dental -->
+        <g id="tooth-foam" style="display:none">
+          <circle cx="53" cy="73" r="4.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+          <circle cx="61" cy="75" r="5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+          <circle cx="69" cy="73" r="4.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="floor" id="floor"></div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="room-btn active" data-room="0">Sala de juegos</button>
+    <button class="room-btn" data-room="1">Cocina</button>
+    <button class="room-btn" data-room="2">Habitación</button>
+    <button class="room-btn" data-room="3">Baño</button>
+  </div>
+</div>
+
+<!-- Modal General -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-card">
+    <div class="modal-header"><span id="modal-title">Tienda</span><button class="close-modal" id="close-modal">✕</button></div>
+    <div id="modal-body" style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+const state = {
+  room: 0,
+  hunger: 80, energy: 85, clean: 90, fun: 75, ichor: 25,
+  curtainsClosed: false,
+  timePhase: 0, // 0: Mañana, 1: Tarde, 2: Atardecer, 3: Noche
+  pantry: ['🍎', '🍝'],
+  plateItem: null,
+  equipped: null,
+  wardrobeOpen: false,
+  inTub: false, foamy: false, tubWater: false, wetBody: false,
+  toothFoamy: false, sinkWater: false, wetMouth: false,
+  sleeping: false, blanketed: false,
+  musicOn: false
+};
+
+const rooms = [
+  { name: 'Sala de juegos', wall: '#fef3c7', floor: '#d97706' },
+  { name: 'Cocina', wall: '#dcfce7', floor: '#a16207' },
+  { name: 'Habitación', wall: '#ede9fe', floor: '#92400e' },
+  { name: 'Baño', wall: '#e0f2fe', floor: '#7dd3fc' }
+];
+
+const phases = [
+  { name: 'Mañana', sky: 'linear-gradient(#38bdf8,#bae6fd)', sun: '#fde047', top: '18%', left: '25%' },
+  { name: 'Tarde', sky: 'linear-gradient(#0284c7,#7dd3fc)', sun: '#facc15', top: '12%', left: '62%' },
+  { name: 'Atardecer', sky: 'linear-gradient(#7c2d12,#f97316,#fde047)', sun: '#fb923c', top: '55%', left: '72%' },
+  { name: 'Noche', sky: 'linear-gradient(#090d16,#1e1b4b)', sun: '#f8fafc', top: '16%', left: '30%' }
+];
+
+const shopCatalog = {
+  'Frutas y verduras': [
+    { icon: '🍎', name: 'Manzana', price: 6, hunger: 12 },
+    { icon: '🍌', name: 'Banana', price: 7, hunger: 14 },
+    { icon: '🍓', name: 'Fresa', price: 8, hunger: 12 },
+    { icon: '🥕', name: 'Zanahoria', price: 6, hunger: 11 },
+    { icon: '🥦', name: 'Brócoli', price: 7, hunger: 13 },
+    { icon: '🍉', name: 'Sandía', price: 10, hunger: 18 }
+  ],
+  'Pastas y platos': [
+    { icon: '🍝', name: 'Espagueti', price: 15, hunger: 28 },
+    { icon: '🍜', name: 'Fideos', price: 14, hunger: 25 },
+    { icon: '🧀', name: 'Macarrones', price: 16, hunger: 26 },
+    { icon: '🥟', name: 'Ravioles', price: 18, hunger: 30 }
+  ],
+  'Chuches': [
+    { icon: '🍭', name: 'Piruleta', price: 8, hunger: 8, fun: 10 },
+    { icon: '🍫', name: 'Chocolate', price: 10, hunger: 10, fun: 12 },
+    { icon: '🍬', name: 'Caramelos', price: 7, hunger: 6, fun: 9 },
+    { icon: '🍩', name: 'Dona', price: 11, hunger: 14, fun: 10 },
+    { icon: '🧁', name: 'Cupcake', price: 12, hunger: 15, fun: 11 },
+    { icon: '🍪', name: 'Galleta', price: 8, hunger: 10, fun: 8 }
+
+  ],
+  'Bebidas': [
+    { icon: '🧃', name: 'Jugo', price: 7, hunger: 9, energy: 6 },
+    { icon: '🥛', name: 'Leche', price: 8, hunger: 11, energy: 8 },
+    { icon: '🧋', name: 'Boba Tea', price: 13, hunger: 12, fun: 14 },
+    { icon: '🥤', name: 'Refresco', price: 9, hunger: 8, fun: 10 }
+  ],
+  'Pociones': [
+    { icon: '🧪', name: 'Poción Energía', price: 22, energy: 45 },
+    { icon: '🫧', name: 'Poción Brillo', price: 20, clean: 50 },
+    { icon: '💖', name: 'Poción Alegría', price: 25, fun: 50 },
+    { icon: '🌟', name: 'Elixir de Dandy', price: 100, hunger: 100, energy: 100, clean: 100, fun: 100 }
+  ]
+};
+
+const clothes = [
+  { id: 'crown', name: 'Corona Real', svg: '<polygon points="40,22 48,8 61,20 74,8 82,22" fill="#facc15" stroke="#18181b" stroke-width="2.5"/>' },
+  { id: 'bow', name: 'Moño Rojo', svg: '<path d="M50 22 L38 14 L38 30 Z M72 22 L84 14 L84 30 Z" fill="#ef4444" stroke="#18181b" stroke-width="2.5"/><circle cx="61" cy="22" r="5" fill="#dc2626" stroke="#18181b" stroke-width="2"/>' },
+  { id: 'glasses', name: 'Gafas Cool', svg: '<rect x="31" y="40" width="25" height="16" rx="4" fill="#18181b"/><rect x="66" y="40" width="25" height="16" rx="4" fill="#18181b"/><line x1="56" y1="47" x2="66" y2="47" stroke="#18181b" stroke-width="3"/>' },
+  { id: 'cap', name: 'Gorra Azul', svg: '<path d="M32 28 Q61 8 90 28 Z" fill="#2563eb" stroke="#18181b" stroke-width="2.5"/><rect x="60" y="24" width="38" height="6" rx="3" fill="#1d4ed8" stroke="#18181b" stroke-width="2"/>' },
+  { id: 'scarf', name: 'Bufanda', svg: '<rect x="36" y="84" width="50" height="12" rx="5" fill="#10b981" stroke="#18181b" stroke-width="2.5"/><rect x="70" y="92" width="12" height="24" rx="4" fill="#10b981" stroke="#18181b" stroke-width="2.5"/>' }
+];
+
+let audioCtx = null, musicTimer = null, noteIdx = 0;
+const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+function toggleMusic() {
+  state.musicOn = !state.musicOn;
+  document.getElementById('btn-music').textContent = state.musicOn ? '🔊' : '🔇';
+  if (state.musicOn) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    musicTimer = setInterval(() => {
+      if (!state.musicOn) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = melody[noteIdx % melody.length];
+      gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.46);
+      noteIdx++;
+    }, 520);
+  } else {
+    clearInterval(musicTimer);
+  }
+}
+document.getElementById('btn-music').onclick = toggleMusic;
+
+let speechTimeout = null;
+function say(text) {
+  const b = document.getElementById('speech-bubble');
+  b.textContent = text;
+  b.style.display = 'block';
+  clearTimeout(speechTimeout);
+  speechTimeout = setTimeout(() => { b.style.display = 'none'; }, 3400);
+}
+
+function updateHUD() {
+  ['hunger','energy','clean','fun'].forEach(k => {
+    state[k] = Math.max(0, Math.min(100, Math.round(state[k])));
+    document.getElementById('txt-' + k).textContent = state[k] + '%';
+    document.getElementById('bar-' + k).style.width = state[k] + '%';
+  });
+  document.getElementById('txt-ichor').textContent = state.ichor;
+}
+
+function applyTimePhase() {
+  const p = phases[state.timePhase];
+  document.getElementById('sky').style.background = p.sky;
+  const cel = document.getElementById('celestial');
+  cel.style.background = p.sun;
+  cel.style.top = p.top;
+  cel.style.left = p.left;
+  document.getElementById('time-badge').textContent = p.name;
+}
+
+setInterval(() => {
+  state.timePhase = (state.timePhase + 1) % 4;
+  applyTimePhase();
+}, 35000);
+
+setInterval(() => {
+  state.hunger -= 0.4;
+  state.clean -= 0.3;
+  state.fun -= 0.4;
+  if (state.sleeping) {
+    let bonus = (state.curtainsClosed || state.timePhase === 3) ? 2.5 : 1.4;
+    if (state.blanketed) bonus += 1;
+    state.energy += bonus;
+  } else {
+    state.energy -= 0.35;
+  }
+  updateHUD();
+}, 3000);
+
+function toggleCurtains() {
+  state.curtainsClosed = !state.curtainsClosed;
+  const w = state.curtainsClosed ? '65px' : '16px';
+  document.getElementById('curtain-l').style.width = w;
+  document.getElementById('curtain-r').style.width = w;
+  say(state.curtainsClosed ? '¡ODIO LA LUZ DEL SOL!! Así está mejor...' : '¡ODIO ESTAR A OSCURAS!! ¡Abre eso!');
+}
+document.getElementById('btn-curtains').onclick = toggleCurtains;
+document.getElementById('curtain-l').onclick = toggleCurtains;
+document.getElementById('curtain-r').onclick = toggleCurtains;
+
+const shrimpoWrap = document.getElementById('shrimpo-wrap');
+function setShrimpoPose(mode) {
+  shrimpoWrap.classList.remove('in-tub', 'sleeping');
+  document.getElementById('eyes-open').style.display = (mode === 'drag' || mode === 'sleep') ? 'none' : 'block';
+  document.getElementById('eyes-closed').style.display = (mode === 'drag' || mode === 'sleep') ? 'block' : 'none';
+  if (mode === 'tub') shrimpoWrap.classList.add('in-tub');
+  if (mode === 'sleep') shrimpoWrap.classList.add('sleeping');
+}
+
+function renderRoom() {
+  const r = rooms[state.room];
+  document.getElementById('room-title').textContent = r.name;
+  document.getElementById('stage').style.background = r.wall;
+  document.getElementById('floor').style.background = r.floor;
+  document.querySelectorAll('.room-btn').forEach((b, i) => b.classList.toggle('active', i === state.room));
+
+  const layer = document.getElementById('room-layer');
+  layer.innerHTML = '';
+
+  if (state.room === 0) {
+    layer.innerHTML = `
+      <div id="fish-tank" class="prop" style="left:16px;bottom:30%;width:92px;height:74px;background:#bae6fd;border:4px solid #0369a1;border-radius:12px;z-index:25;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+        <span style="font-size:28px;">🐠</span>
+        <span style="font-size:9px;font-weight:800;color:#0c4a6e;">Flappy Finn</span>
+      </div>
+      <div id="ps-pad" class="prop" style="right:18px;bottom:30%;width:84px;height:60px;background:#1e293b;border:3px solid #64748b;border-radius:14px;z-index:25;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;">
+        <span style="font-size:24px;">🎮</span>
+        <span style="font-size:9px;font-weight:800;">Juegos Play</span>
+      </div>
+      <div id="play-ball" class="prop" style="left:210px;bottom:18%;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#f43f5e,#be123c);border:3px solid #18181b;z-index:135;cursor:pointer;"></div>`;
+    document.getElementById('fish-tank').onclick = () => openFlappyFinn();
+    document.getElementById('ps-pad').onclick = () => openGamesMenu();
+    const ball = document.getElementById('play-ball');
+    ball.onclick = () => {
+      ball.style.transition = 'transform 0.35s cubic-bezier(.2,1.6,.4,1)';
+      const dx = (Math.random() - 0.5) * 140;
+      ball.style.transform = `translate(${dx}px, -110px)`;
+      state.fun += 8; updateHUD();
+      say('¡ODIO ESTA PELOTA!! Pero es un poco entretenida...');
+      setTimeout(() => { ball.style.transform = `translate(${dx}px, 0px)`; }, 360);
+    };
+  }
+
+  if (state.room === 1) {
+    let pantryHTML = state.pantry.map((ic, idx) => `<button class="pantry-item" data-idx="${idx}" style="font-size:22px;background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px 5px;cursor:pointer;">${ic}</button>`).join('');
+    layer.innerHTML = `
+      <div class="prop pantry" style="left:10px;bottom:32%;width:92px;background:#d97706;border:3px solid #78350f;border-radius:10px;padding:6px;">
+        <div style="font-size:9px;font-weight:800;color:#fff;text-align:center;margin-bottom:4px;">Alacena (Toca)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:46px;background:#fef3c7;border-radius:6px;padding:4px;">${pantryHTML || '<span style="font-size:10px;color:#92400e;">Vacía</span>'}</div>
+      </div>
+      <div class="prop table-set" style="left:112px;bottom:16%;width:110px;height:68px;">
+        <div style="width:100%;height:14px;background:#78350f;border-radius:6px;"></div>
+        <div style="display:flex;justify-content:space-around;"><div style="width:10px;height:54px;background:#451a03;"></div><div style="width:10px;height:54px;background:#451a03;"></div></div>
+      </div>
+      <div id="plate-zone" class="prop plate-zone" style="left:138px;bottom:29%;width:58px;height:26px;background:#fff;border:3px solid #94a3b8;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;">${state.plateItem || ''}</div>
+      <div id="chair-kitchen" class="prop table-set" style="left:226px;bottom:16%;width:42px;height:78px;">
+        <div style="position:absolute;right:0;top:0;width:10px;height:46px;background:#92400e;border-radius:4px;"></div>
+        <div style="position:absolute;left:0;top:38px;width:42px;height:10px;background:#b45309;border-radius:4px;"></div>
+        <div style="position:absolute;left:4px;top:48px;width:8px;height:30px;background:#451a03;"></div>
+        <div style="position:absolute;right:4px;top:48px;width:8px;height:30px;background:#451a03;"></div>
+      </div>
+      <div id="fridge" class="prop fridge" style="right:10px;bottom:28%;width:86px;height:165px;background:#f8fafc;border:3px solid #64748b;border-radius:12px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;">
+        <div style="font-size:10px;font-weight:800;color:#334155;">Nevera 🛒</div>
+        <div style="background:#e0f2fe;border:2px solid #0284c7;border-radius:8px;padding:3px;text-align:center;font-size:13px;line-height:1.1;">🦐+🐠<br><b style="font-size:8px;color:#0369a1;">Besties!</b></div>
+
+        <div style="background:#fce7f3;border:2px solid #db2777;border-radius:8px;padding:3px;text-align:center;font-size:13px;line-height:1.1;">🐠❤️🦐<br><b style="font-size:8px;color:#9d174d;">Finn & Shrimpo</b></div>
+        <div style="font-size:9px;background:#0284c7;color:#fff;padding:2px 6px;border-radius:6px;">Abrir tienda</div>
+      </div>`;
+    document.getElementById('fridge').onclick = () => openFridgeShop();
+    document.querySelectorAll('.pantry-item').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const i = Number(btn.dataset.idx);
+        const item = state.pantry[i];
+        if (!state.plateItem) {
+          state.plateItem = item;
+          state.pantry.splice(i, 1);
+          say('¡ODIO ESPERAR LA COMIDA!! Ponla en mi boca...');
+          renderRoom();
+        } else {
+          say('¡El plato ya está lleno!');
+        }
+      };
+    });
+    document.getElementById('plate-zone').onclick = () => {
+      if (state.plateItem) {
+        feedShrimpo(state.plateItem);
+        state.plateItem = null;
+        renderRoom();
+      }
+    };
+  }
+
+  if (state.room === 2) {
+    layer.innerHTML = `
+      <div id="bed-zone" class="prop" style="left:14px;bottom:23%;width:175px;height:66px;background:#7c3aed;border:3.5px solid #4c1d95;border-radius:10px;z-index:30;">
+        <div style="position:absolute;right:8px;top:-10px;width:42px;height:20px;background:#fff;border:2.5px solid #cbd5e1;border-radius:8px;"></div>
+      </div>
+      <div id="blanket-item" class="prop blanket-bed" style="left:${state.blanketed ? '24px' : '22px'};bottom:${state.blanketed ? '26%' : '31%'};width:${state.blanketed ? '115px' : '58px'};height:${state.blanketed ? '54px' : '32px'};background:#8b5cf6;border:3px solid #4c1d95;border-radius:14px 22px 8px 8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;">
+        ${state.blanketed ? '' : 'Mantita'}
+      </div>
+      <div id="wardrobe" class="prop" style="right:14px;bottom:26%;width:105px;height:165px;background:#92400e;border:3.5px solid #451a03;border-radius:10px;padding:6px;z-index:30;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:10px;font-weight:800;color:#fef3c7;text-align:center;">Armario 👕</div>
+        <div style="font-size:26px;text-align:center;">👑🎀🕶️</div>
+        <div style="font-size:10px;color:#fde68a;text-align:center;">Toca para vestir</div>
+      </div>`;
+    document.getElementById('wardrobe').onclick = () => openWardrobe();
+    document.getElementById('blanket-item').onclick = () => {
+      if (state.sleeping) {
+        state.blanketed = !state.blanketed;
+        say(state.blanketed ? '¡ODIO EL FRÍO!! Qué calentita esta mantita... Zzz...' : '¡Qué calor hace!');
+        renderRoom();
+      } else {
+        say('¡Primero acuéstame en la cama!');
+      }
+    };
+  }
+
+  if (state.room === 3) {
+    layer.innerHTML = `
+      <div id="shower-btn" class="prop" style="left:28px;bottom:48%;font-size:28px;cursor:pointer;z-index:40;">🚿</div>
+      ${state.tubWater ? '<div class="prop" style="left:46px;bottom:34%;width:40px;height:75px;background:rgba(56,189,248,0.45);z-index:55;pointer-events:none;border-radius:8px;"></div>' : ''}
+      <div id="tub-zone" class="prop tub-back" style="left:16px;bottom:20%;width:145px;height:68px;background:#e2e8f0;border:3px solid #64748b;border-radius:8px 8px 28px 28px;"></div>
+      <div class="prop tub-front" style="left:16px;bottom:20%;width:145px;height:52px;background:#ffffff;border:3px solid #64748b;border-top:5px solid #cbd5e1;border-radius:4px 4px 28px 28px;"></div>
+      <div id="soap-btn" class="prop draggable-item" style="left:16px;bottom:10%;background:#f472b6;border:2.5px solid #9d174d;color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;">🧼 Jabón</div>
+      <div id="towel-btn" class="prop draggable-item" style="left:98px;bottom:10%;background:#fbbf24;border:2.5px solid #92400e;color:#451a03;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;">🧣 Toalla</div>
+      <div id="faucet-btn" class="prop" style="right:62px;bottom:40%;font-size:24px;cursor:pointer;z-index:40;">🚰</div>
+      ${state.sinkWater ? '<div class="prop" style="right:68px;bottom:33%;width:12px;height:32px;background:rgba(56,189,248,0.65);z-index:45;pointer-events:none;"></div>' : ''}
+      <div class="prop" style="right:26px;bottom:18%;width:84px;height:74px;z-index:30;">
+        <div style="width:84px;height:26px;background:#fff;border:3px solid #64748b;border-radius:6px 6px 20px 20px;"></div>
+        <div style="margin:0 auto;width:24px;height:48px;background:#e2e8f0;border:3px solid #64748b;border-top:none;"></div>
+      </div>
+      <div id="brush-cup" class="prop" style="right:8px;bottom:34%;width:30px;height:36px;background:#38bdf8;border:2.5px solid #0369a1;border-radius:4px 4px 10px 10px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;z-index:90;">🪥</div>`;
+
+    document.getElementById('soap-btn').onclick = () => {
+      state.foamy = true;
+      document.getElementById('foam-layer').style.display = 'block';
+      say('¡ODIO EL JABÓN!! ¡Me pican los ojos!');
+    };
+    document.getElementById('shower-btn').onclick = () => {
+      state.tubWater = !state.tubWater;
+      if (state.tubWater && state.foamy) {
+        state.foamy = false; state.wetBody = true; state.clean += 35; updateHUD();
+        document.getElementById('foam-layer').style.display = 'none';
+        say('¡ODIO EL AGUA FRÍA!! Bueno... ya no tengo jabón.');
+      }
+      renderRoom();
+    };
+    document.getElementById('brush-cup').onclick = () => {
+      state.toothFoamy = true;
+      document.getElementById('tooth-foam').style.display = 'block';
+      say('¡ODIO CEPILLARME LOS DIENTES!! ...Sabe a menta.');
+    };
+    document.getElementById('faucet-btn').onclick = () => {
+      state.sinkWater = !state.sinkWater;
+      if (state.sinkWater && state.toothFoamy) {
+        state.toothFoamy = false; state.wetMouth = true; state.clean += 15; updateHUD();
+        document.getElementById('tooth-foam').style.display = 'none';
+        document.getElementById('mouth-wet').style.display = 'block';
+        say('¡Qué limpia quedó mi boca! Aunque lo odio...');
+      }
+      renderRoom();
+    };
+    document.getElementById('towel-btn').onclick = () => {
+      if (state.wetBody || state.wetMouth) {
+        state.wetBody = false; state.wetMouth = false;
+        document.getElementById('mouth-wet').style.display = 'none';
+        say('¡ODIO SECARME!! Pero qué suavecita esta toalla.');
+      } else {
+        say('¡Ya estoy seco!');
+      }
+    };
+  }
+}
+
+function feedShrimpo(icon) {
+  let found = null;
+  Object.values(shopCatalog).forEach(list => list.forEach(it => { if (it.icon === icon) found = it; }));
+  if (found) {
+    state.hunger += found.hunger || 0;
+    state.energy += found.energy || 0;
+    state.clean += found.clean || 0;
+    state.fun += found.fun || 0;
+    updateHUD();
+    say(found.name === 'Elixir de Dandy'
+      ? '¡ELIXIR DE DANDY!! ¡ME SIENTO INVENCIBLE Y LO ODIO!!'
+      : `¡ODIO COMER ${found.name.toUpperCase()}!! ...Dame otro.`);
+  }
+}
+
+let dragging = false, offX = 0, offY = 0, edgeCooldown = false;
+shrimpoWrap.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  dragging = true;
+  state.inTub = false; state.sleeping = false; state.blanketed = false;
+  shrimpoWrap.classList.add('dragging');
+  setShrimpoPose('drag');
+  const rect = shrimpoWrap.getBoundingClientRect();
+  offX = e.clientX - rect.left;
+  offY = e.clientY - rect.top;
+  say('¡¡BÁJAME AHORA MISMO!! ¡ODIO VOLAR!');
+  if (state.room === 2) renderRoom();
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const stageRect = document.getElementById('stage').getBoundingClientRect();
+  let nx = e.clientX - stageRect.left - offX;
+  let ny = e.clientY - stageRect.top - offY;
+  nx = Math.max(-15, Math.min(stageRect.width - 105, nx));
+  ny = Math.max(10, Math.min(stageRect.height - 135, ny));
+  shrimpoWrap.style.left = nx + 'px';
+  shrimpoWrap.style.top = ny + 'px';
+
+  if (!edgeCooldown) {
+    if (nx <= -10) {
+      edgeCooldown = true;
+      state.room = (state.room + 3) % 4;
+      shrimpoWrap.style.left = (stageRect.width - 135) + 'px';
+      renderRoom();
+      setTimeout(() => edgeCooldown = false, 500);
+    } else if (nx >= stageRect.width - 110) {
+      edgeCooldown = true;
+      state.room = (state.room + 1) % 4;
+      shrimpoWrap.style.left = '20px';
+      renderRoom();
+      setTimeout(() => edgeCooldown = false, 500);
+    }
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  dragging = false;
+  shrimpoWrap.classList.remove('dragging');
+  setShrimpoPose('idle');
+
+  const sRect = shrimpoWrap.getBoundingClientRect();
+  const cx = sRect.left + sRect.width / 2;
+  const cy = sRect.top + sRect.height / 2;
+
+  if (state.room === 1) {
+    const chair = document.getElementById('chair-kitchen').getBoundingClientRect();
+    if (Math.abs(cx - (chair.left + chair.width / 2)) < 55) {
+      const stageRect = document.getElementById('stage').getBoundingClientRect();
+      shrimpoWrap.style.left = (chair.left - stageRect.left - 34) + 'px';
+      shrimpoWrap.style.top = (chair.top - stageRect.top - 52) + 'px';
+      say('¡ODIO SENTARME AQUÍ!! ¿Dónde está mi comida?');
+    }
+  } else if (state.room === 2) {
+    const bed = document.getElementById('bed-zone').getBoundingClientRect();
+    if (Math.abs(cx - (bed.left + bed.width / 2)) < 85 && Math.abs(cy - bed.top) < 85) {
+      const stageRect = document.getElementById('stage').getBoundingClientRect();
+      state.sleeping = true;
+      setShrimpoPose('sleep');
+      shrimpoWrap.style.left = (bed.left - stageRect.left + 32) + 'px';
+      shrimpoWrap.style.top = (bed.top - stageRect.top - 56) + 'px';
+      say('¡ODIO DORMIR!! Zzz... tápame con la mantita...');
+    }
+
+  } else if (state.room === 3) {
+    const tub = document.getElementById('tub-zone').getBoundingClientRect();
+    if (Math.abs(cx - (tub.left + tub.width / 2)) < 75 && Math.abs(cy - tub.top) < 85) {
+      const stageRect = document.getElementById('stage').getBoundingClientRect();
+      state.inTub = true;
+      setShrimpoPose('tub');
+      shrimpoWrap.style.left = (tub.left - stageRect.left + 12) + 'px';
+      shrimpoWrap.style.top = (tub.top - stageRect.top - 64) + 'px';
+      say('¡ODIO BAÑARME!! ¡Ponme jabón rápido!');
+    }
+  }
+});
+
+document.getElementById('prev-room').onclick = () => { state.room = (state.room + 3) % 4; renderRoom(); };
+document.getElementById('next-room').onclick = () => { state.room = (state.room + 1) % 4; renderRoom(); };
+document.querySelectorAll('.room-btn').forEach(b => b.onclick = () => { state.room = Number(b.dataset.room); renderRoom(); });
+
+const modal = document.getElementById('modal');
+const modalBody = document.getElementById('modal-body');
+document.getElementById('close-modal').onclick = () => { modal.classList.remove('open'); clearInterval(gameLoop); };
+
+let currentCat = 'Frutas y verduras';
+function openFridgeShop() {
+  document.getElementById('modal-title').textContent = '🛒 Nevera - Tienda (Ichor: ' + state.ichor + ')';
+  const cats = Object.keys(shopCatalog);
+  modalBody.innerHTML = `<div class="tabs">${cats.map(c => `<button class="tab-btn ${c===currentCat?'active':''}" data-cat="${c}">${c}</button>`).join('')}</div><div class="grid-items">${shopCatalog[currentCat].map(it => `<div class="shop-item"><div style="font-size:28px;">${it.icon}</div><div style="font-size:12px;font-weight:800;">${it.name}</div><button class="buy-btn" data-icon="${it.icon}" data-price="${it.price}" ${state.ichor < it.price ? 'disabled' : ''}>Comprar (${it.price} ⚫)</button></div>`).join('')}</div>`;
+  modalBody.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => { currentCat = b.dataset.cat; openFridgeShop(); });
+  modalBody.querySelectorAll('.buy-btn').forEach(b => b.onclick = () => {
+    const price = Number(b.dataset.price);
+    if (state.ichor >= price) {
+      state.ichor -= price; state.pantry.push(b.dataset.icon);
+      updateHUD(); renderRoom(); openFridgeShop();
+    }
+  });
+  modal.classList.add('open');
+}
+
+function openWardrobe() {
+  document.getElementById('modal-title').textContent = '👕 Armario de Shrimpo';
+  modalBody.innerHTML = `<div class="grid-items">${clothes.map(c => `<div class="shop-item"><svg viewBox="20 0 80 65" width="60" height="48">${c.svg}</svg><div style="font-size:12px;font-weight:800;">${c.name}</div><button class="buy-btn" data-id="${c.id}">Poner</button></div>`).join('')}</div>${state.equipped ? '<button id="unequip-btn" style="background:#ef4444;color:#fff;border:none;padding:8px;border-radius:10px;font-weight:800;">Quitar ropa</button>' : ''}`;
+  modalBody.querySelectorAll('.buy-btn').forEach(b => b.onclick = () => {
+    const item = clothes.find(x => x.id === b.dataset.id);
+    state.equipped = item.id;
+    document.getElementById('equipped-layer').innerHTML = item.svg;
+    say('¡ODIO ESTA ROPA!! ...Aunque me queda genial.');
+    modal.classList.remove('open');
+  });
+  const u = document.getElementById('unequip-btn');
+  if (u) u.onclick = () => { state.equipped = null; document.getElementById('equipped-layer').innerHTML = ''; modal.classList.remove('open'); };
+  modal.classList.add('open');
+}
+
+let gameLoop = null;
+function openGamesMenu() {
+  document.getElementById('modal-title').textContent = '🎮 Juegos de la Play';
+  modalBody.innerHTML = `<button class="buy-btn" style="padding:12px;font-size:14px;background:#0284c7;" id="g-flappy">🐠 Flappy Finn (1 Ichor por alga)</button><button class="buy-btn" style="padding:12px;font-size:14px;background:#7c3aed;" id="g-catch">⚫ Atrapa el Ichor (2 Ichor por gota)</button><button class="buy-btn" style="padding:12px;font-size:14px;background:#ea580c;" id="g-clicker">💥 Carrera de Toques (Gana hasta 15 Ichor)</button>`;
+  document.getElementById('g-flappy').onclick = openFlappyFinn;
+  document.getElementById('g-catch').onclick = openCatchIchor;
+  document.getElementById('g-clicker').onclick = openTapRace;
+  modal.classList.add('open');
+}
+
+function openFlappyFinn() {
+  clearInterval(gameLoop);
+  document.getElementById('modal-title').textContent = '🐠 Flappy Finn (Toca para nadar)';
+  modalBody.innerHTML = `<canvas id="game-cv" width="320" height="260"></canvas><div id="g-score" style="text-align:center;font-weight:800;">Ichor ganado: 0</div>`;
+  modal.classList.add('open');
+  const cv = document.getElementById('game-cv'), ctx = cv.getContext('2d');
+  let fy = 120, vy = 0, pipes = [{ x: 320, gap: 90 }], earned = 0, alive = true;
+  cv.onpointerdown = () => { if (alive) vy = -5.5; else openFlappyFinn(); };
+  gameLoop = setInterval(() => {
+    ctx.fillStyle = '#0369a1'; ctx.fillRect(0, 0, 320, 260);
+    if (!alive) { ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('¡Chocaste! Toca para reintentar', 28, 130); return; }
+    vy += 0.35; fy += vy;
+    if (fy < 0 || fy > 245) alive = false;
+    pipes.forEach(p => {
+      p.x -= 2.6; ctx.fillStyle = '#15803d';
+      ctx.fillRect(p.x, 0, 34, p.gap); ctx.fillRect(p.x, p.gap + 82, 34, 260);
+      if (p.x < 72 && p.x + 34 > 48 && (fy < p.gap || fy + 16 > p.gap + 82)) alive = false;
+      if (!p.passed && p.x + 34 < 48) { p.passed = true; earned++; state.ichor++; state.fun += 3; updateHUD(); document.getElementById('g-score').textContent = 'Ichor ganado: ' + earned; }
+    });
+    if (pipes[pipes.length - 1].x < 175) pipes.push({ x: 320, gap: 35 + Math.random() * 110 });
+    ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(60, fy + 8, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(64, fy + 5, 3, 0, Math.PI * 2); ctx.fill();
+  }, 25);
+}
+
+function openCatchIchor() {
+  clearInterval(gameLoop);
+  document.getElementById('modal-title').textContent = '⚫ Atrapa el Ichor (Toca las gotas)';
+  modalBody.innerHTML = `<canvas id="game-cv" width="320" height="260" style="background:#1e1b4b"></canvas><div id="g-score" style="text-align:center;font-weight:800;">Ichor ganado: 0</div>`;
+  const cv = document.getElementById('game-cv'), ctx = cv.getContext('2d');
+  let drops = [], earned = 0;
+  cv.onpointerdown = (e) => {
+    const r = cv.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (320 / r.width), my = (e.clientY - r.top) * (260 / r.height);
+    drops = drops.filter(d => {
+      if (Math.hypot(d.x - mx, d.y - my) < 26) { earned += 2; state.ichor += 2; state.fun += 4; updateHUD(); document.getElementById('g-score').textContent = 'Ichor ganado: ' + earned; return false; }
+      return true;
+    });
+  };
+  gameLoop = setInterval(() => {
+    ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, 0, 320, 260);
+    if (Math.random() < 0.08) drops.push({ x: 20 + Math.random() * 280, y: 0, s: 2 + Math.random() * 2 });
+    drops.forEach(d => { d.y += d.s; ctx.fillStyle = '#000'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(d.x, d.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    drops = drops.filter(d => d.y < 270);
+  }, 30);
+}
+
+function openTapRace() {
+  clearInterval(gameLoop);
+  document.getElementById('modal-title').textContent = '💥 Carrera de Toques (10 seg)';
+  let taps = 0, left = 10;
+  modalBody.innerHTML = `<div style="text-align:center;font-size:15px;font-weight:800;" id="tap-timer">Tiempo: 10s | Toques: 0</div><button id="tap-big" style="height:160px;border-radius:18px;border:none;background:#f97316;color:#fff;font-size:24px;font-weight:900;cursor:pointer;">¡¡TOCA RÁPIDO!!</button>`;
+  document.getElementById('tap-big').onclick = () => { if (left > 0) { taps++; document.getElementById('tap-timer').textContent = `Tiempo: ${left}s | Toques: ${taps}`; } };
+  gameLoop = setInterval(() => {
+    left--;
+    if (left <= 0) { clearInterval(gameLoop); const win = Math.min(15, Math.floor(taps / 3)); state.ichor += win; state.fun += 12; updateHUD(); document.getElementById('tap-timer').textContent = `¡Ganaste ${win} de Ichor!`; say('¡ODIO PERDER!! ¡Otra vez!'); }
+    else { document.getElementById('tap-timer').textContent = `Tiempo: ${left}s | Toques: ${taps}`; }
+  }, 1000);
+}
+
+applyTimePhase(); updateHUD(); renderRoom();
+say('¡ODIO ESTAR AQUÍ!! ...¿Qué vamos a hacer hoy?');
+</script>
+</body>
+</html>
+
